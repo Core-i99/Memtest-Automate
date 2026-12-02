@@ -2,12 +2,20 @@ services:
   monitor:
     image: ghcr.io/core-i99/memtest-automate:latest
     build: .
-    # Host networking keeps the web interface reachable on this computer only
-    # (http://127.0.0.1:8765/). Requires Docker on Linux.
-    network_mode: host
+    # Listen on all addresses inside the container, but publish the port on this
+    # computer only (http://127.0.0.1:8765/). Keep both port numbers the same.
+    command: ["python", "-u", "web_server.py", "--start", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8765:8765"
     user: "1000:1000"
     init: true
     restart: unless-stopped
+    # Taken from your shell environment, or from a .env file next to this file.
+    environment:
+      ILO_HOST: ${ILO_HOST:?set ILO_HOST}
+      ILO_USER: ${ILO_USER:?set ILO_USER}
+      ILO_PASSWORD: ${ILO_PASSWORD:?set ILO_PASSWORD}
+      ILO_INSECURE: ${ILO_INSECURE:-false}
+      HOME_ASSISTANT_WEBHOOK_URL: ${HOME_ASSISTANT_WEBHOOK_URL:-}
     volumes:
-      - ./.env:/app/.env:ro
       - ./captures:/app/captures

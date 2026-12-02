@@ -155,12 +155,13 @@ def main():
     load_dotenv(ROOT / '.env')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--bind', default='127.0.0.1', help='address to listen on (default: 127.0.0.1)')
     parser.add_argument('--insecure', action='store_true', help='allow an untrusted iLO certificate')
     parser.add_argument('--start', action='store_true', help='start monitoring immediately')
     args = parser.parse_args()
     insecure = args.insecure or os.environ.get('ILO_INSECURE', '').lower() in ('1', 'true', 'yes')
     manager = MonitorManager(insecure=insecure)
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    server = ThreadingHTTPServer((args.bind, args.port), Handler)
     server.manager = manager
     # SIGTERM is used when running the server in the background. Shutdown
     # must run on another thread because serve_forever runs on the main one.

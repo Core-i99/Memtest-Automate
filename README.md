@@ -70,7 +70,7 @@ To stop that background server and any monitor it started, run `kill "$(cat capt
 
 ## Docker
 
-On Linux, with Docker Compose and a configured `.env` (see Setup; no virtual environment or local Tesseract is needed):
+With Docker Compose (no virtual environment or local Tesseract is needed), set `ILO_HOST`, `ILO_USER` and `ILO_PASSWORD` as environment variables or in a `.env` file next to `compose.yaml`. `ILO_INSECURE` and `HOME_ASSISTANT_WEBHOOK_URL` are optional. Shell variables take precedence over `.env`. Then run:
 
 ```sh
 mkdir -p captures
@@ -79,7 +79,7 @@ docker compose up -d --build
 
 Open <http://127.0.0.1:8765/>. Monitoring starts with the container. Stop `run.sh` or any other copy first, since they use the same port. Use `docker compose logs` for web server output, `captures/monitor.log` for monitor output and `docker compose down` to stop.
 
-The container runs as user and group 1000, which must be able to read `.env` and write to `captures`; change `user` in `compose.yaml` if yours differ. Set `ILO_INSECURE=true` in `.env` for a self-signed certificate. After editing `.env`, run `docker compose up -d --force-recreate`. The container restarts after a reboot unless you stopped it, and starts monitoring again.
+The container runs as user and group 1000, which must be able to write to `captures`; change `user` in `compose.yaml` if yours differ. Set `ILO_INSECURE=true` for a self-signed certificate. In `.env`, put values containing `$` in single quotes. After changing a value, run `docker compose up -d`. The container restarts after a reboot unless you stopped it, and starts monitoring again.
 
 GitHub Actions builds, tests and publishes the image to `ghcr.io/core-i99/memtest-automate` on every push. `latest` follows the default branch. To use the published image instead of building locally:
 
