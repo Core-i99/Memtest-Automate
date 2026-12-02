@@ -1,0 +1,13 @@
+services:
+  monitor:
+    image: ghcr.io/core-i99/memtest-automate:latest
+    build: .
+    # Host networking keeps the web interface reachable on this computer only
+    # (http://127.0.0.1:8765/). Requires Docker on Linux.
+    network_mode: host
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./captures:/app/captures

@@ -1,0 +1,7 @@
+# Allow only what the image needs, so .env and captures never enter the build.
+*
+!requirements.txt
+!*.py
+!ilo4/*.py
+!ilo4/LICENSE
+!web
