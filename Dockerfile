@@ -14,4 +14,4 @@ COPY web ./web
 RUN mkdir captures && chown 1000:1000 captures
 
 USER 1000:1000
-CMD ["python", "-u", "web_server.py", "--start"]
+CMD ["python", "-u", "web_server.py", "--start", "--bind", "0.0.0.0"]

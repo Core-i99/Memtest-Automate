@@ -2,7 +2,6 @@ services:
   monitor:
     image: ghcr.io/core-i99/memtest-automate:latest
     build: .
-    command: ["python", "-u", "web_server.py", "--start", "--bind", "0.0.0.0"]
     ports:
       - "8765:8765"
     user: "1000:1000"
