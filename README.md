@@ -56,7 +56,7 @@ python3 web_server.py
 
 Open <http://127.0.0.1:8765/> on the same computer and click **Start monitoring**. The page shows the latest screenshot, OCR status and an approximate countdown to the next capture. The server uses `ILO_HOST`, `ILO_USER`, and `ILO_PASSWORD` from `.env`; it does not ask for them in the browser. Click **Stop** to stop the monitor. Stopping the web server with Ctrl+C also stops a monitor started by it. Only one monitor can use a capture directory at a time.
 
-For a self-signed certificate, start the web server with `python3 web_server.py --insecure`, or set `ILO_INSECURE=true` in `.env`. The web interface listens only on localhost. `--port` changes its port. Keep the web server running while using the page.
+For a self-signed certificate, start the web server with `python3 web_server.py --insecure`, or set `ILO_INSECURE=true` in `.env`. By default the web interface listens only on localhost (the Docker setup differs, see below). `--port` changes its port. Keep the web server running while using the page.
 
 Closing the browser does not stop the web server or the monitor. To run the web server in the background after closing the terminal, from the project directory:
 
@@ -77,7 +77,7 @@ mkdir -p captures
 docker compose up -d --build
 ```
 
-Open <http://127.0.0.1:8765/>. Monitoring starts with the container. Stop `run.sh` or any other copy first, since they use the same port. Use `docker compose logs` for web server output, `captures/monitor.log` for monitor output and `docker compose down` to stop.
+Open <http://127.0.0.1:8765/> on the same computer, or `http://<computer-address>:8765/` from another one. The web interface has no login: anyone who can reach the port can view screenshots and start or stop monitoring. Monitoring starts with the container. Stop `run.sh` or any other copy first, since they use the same port. Use `docker compose logs` for web server output, `captures/monitor.log` for monitor output and `docker compose down` to stop.
 
 The container runs as user and group 1000, which must be able to write to `captures`; change `user` in `compose.yaml` if yours differ. Set `ILO_INSECURE=true` for a self-signed certificate. In `.env`, put values containing `$` in single quotes. After changing a value, run `docker compose up -d`. The container restarts after a reboot unless you stopped it, and starts monitoring again.
 

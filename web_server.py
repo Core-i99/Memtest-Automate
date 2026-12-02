@@ -100,6 +100,10 @@ class MonitorManager:
 
 class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
+        # When deliberately listening beyond loopback, clients may use any
+        # name or address, so only a loopback server checks the Host header.
+        if self.server.server_address[0] != '127.0.0.1':
+            return True
         host = self.headers.get('Host', '').lower()
         port = self.server.server_port
         return host in (f'127.0.0.1:{port}', f'localhost:{port}')
