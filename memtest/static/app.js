@@ -179,7 +179,6 @@ const post = (path, body) => send('POST', path, body);
 $('start-form').addEventListener('submit', event => {
   event.preventDefault();
   const powerOn = $('power-on').checked;
-  if (powerOn && !confirm('Start the test and power on the server if it is off?')) return;
   act(async () => {
     const {id} = await post('/api/tests', {label: $('label').value, description: $('description').value, power_on: powerOn});
     $('label').value = $('description').value = '';
