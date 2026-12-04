@@ -3,7 +3,7 @@ services:
     image: ghcr.io/core-i99/memtest-automate:latest
     build: .
     # The web interface has no login: anyone who can reach this port can view
-    # screenshots, start and stop tests, delete history and power on the server.
+    # screenshots, start and stop tests, delete history and power the server on or off.
     ports:
       - "8765:8765"
     user: "1000:1000"

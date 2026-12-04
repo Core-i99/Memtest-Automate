@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS tests (
     description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL,
     power_on INTEGER NOT NULL DEFAULT 0,
+    shut_down INTEGER NOT NULL DEFAULT 0,
     started_at REAL NOT NULL,
     ended_at REAL,
     state TEXT,
@@ -76,9 +77,12 @@ class Store:
         self.db.row_factory = sqlite3.Row
         with self.lock, self.db:
             self.db.executescript(SCHEMA)
-            # Databases created before tests had a description.
-            if 'description' not in {row['name'] for row in self.db.execute('PRAGMA table_info(tests)')}:
-                self.db.execute("ALTER TABLE tests ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+            # Columns that databases from earlier versions do not have yet.
+            present = {row['name'] for row in self.db.execute('PRAGMA table_info(tests)')}
+            for column, definition in (('description', "TEXT NOT NULL DEFAULT ''"),
+                                       ('shut_down', 'INTEGER NOT NULL DEFAULT 0')):
+                if column not in present:
+                    self.db.execute(f'ALTER TABLE tests ADD COLUMN {column} {definition}')
 
     def close(self):
         with self.lock:
@@ -98,11 +102,12 @@ class Store:
 
     # Tests
 
-    def create_test(self, label, power_on, now=None, description=''):
+    def create_test(self, label, power_on, now=None, description='', shut_down=False):
         status = 'powering_on' if power_on else 'running'
         return self._write(
-            'INSERT INTO tests (label, description, status, power_on, started_at) VALUES (?, ?, ?, ?, ?)',
-            (label, description, status, int(power_on), time.time() if now is None else now))
+            '''INSERT INTO tests (label, description, status, power_on, shut_down, started_at)
+               VALUES (?, ?, ?, ?, ?, ?)''',
+            (label, description, status, int(power_on), int(shut_down), time.time() if now is None else now))
 
     def test(self, test_id):
         return self._one('''SELECT t.*, (SELECT COUNT(*) FROM screenshots s WHERE s.test_id = t.id)

@@ -138,12 +138,13 @@ class Handler(BaseHTTPRequestHandler):
             body = self.body()
             if body is None:
                 return self.error(400, 'Invalid request')
-            text, power_on = details(body), body.get('power_on', False)
-            # Only a real boolean may switch a server on.
-            if text is None or not isinstance(power_on, bool):
+            text = details(body)
+            switches = {key: body.get(key, False) for key in ('power_on', 'shut_down')}
+            # Only a real boolean may switch a server on or off.
+            if text is None or not all(isinstance(value, bool) for value in switches.values()):
                 return self.error(400, 'Invalid request')
             try:
-                test_id = self.app.runner.start(power_on=power_on, **text)
+                test_id = self.app.runner.start(**switches, **text)
             except Busy as exc:
                 return self.error(409, str(exc))
             return self.json(201, {'id': test_id})

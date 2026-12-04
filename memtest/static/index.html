@@ -21,6 +21,7 @@
       <input id="label" type="text" maxlength="100" placeholder="Label (optional), e.g. new DIMMs" aria-label="Label">
       <textarea id="description" rows="3" maxlength="4000" placeholder="Description (optional)" aria-label="Description"></textarea>
       <label class="check"><input id="power-on" type="checkbox"> Power on the server through iLO first, if it is off</label>
+      <label class="check"><input id="shut-down" type="checkbox"> Shut down the server when MemTest86 finishes (press and hold, through iLO)</label>
       <button class="primary" id="start" type="submit">Start test</button>
       <p class="hint" id="start-hint"></p>
     </form>

@@ -160,6 +160,35 @@ class LifecycleTests(Case):
         wait_for(lambda: self.store.test(test_id)['status'] == 'passed')
         self.assertEqual(self.power.calls, 0)
 
+    def test_shuts_the_server_down_only_after_completion(self):
+        for frame, status in ((b'finished_successfully:100', 'passed'), (b'finished_failed:100', 'failed')):
+            with self.subTest(status=status):
+                runner = self.runner([b'running_errors:50', frame])
+                test_id = runner.start(shut_down=True)
+                wait_for(lambda: not runner._alive())
+                self.assertEqual(self.store.test(test_id)['status'], status)
+                self.assertEqual((self.power.off_calls, self.power.calls), (1, 0))
+                self.assertIn('Power-off command (press and hold) sent to the iLO',
+                              [e['text'] for e in self.store.events(test_id)])
+
+    def test_no_shutdown_unless_asked_or_when_stopped(self):
+        runner = self.runner([b'finished_successfully:100'])
+        runner.start()
+        wait_for(lambda: not runner._alive())
+        self.assertEqual(self.power.off_calls, 0)
+        runner = self.runner([b'running_no_errors:5'])
+        test_id = runner.start(shut_down=True)
+        wait_for(lambda: self.store.test(test_id)['last_capture_at'])
+        runner.stop(test_id)
+        self.assertEqual(self.power.off_calls, 0)
+
+    def test_failed_shutdown_keeps_the_result(self):
+        runner = self.runner([b'finished_successfully:100'], power=Power(error=PowerError('not allowed')))
+        test_id = runner.start(shut_down=True)
+        wait_for(lambda: not runner._alive())
+        test = self.store.test(test_id)
+        self.assertEqual((test['status'], test['message']), ('passed', 'Shutdown failed: not allowed'))
+
     def test_shutdown_leaves_the_test_active(self):
         runner = self.runner()
         test_id = runner.start()

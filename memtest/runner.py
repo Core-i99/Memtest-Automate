@@ -43,13 +43,14 @@ class Runner:
     def _alive(self):
         return self.thread is not None and self.thread.is_alive()
 
-    def start(self, label='', power_on=False, description=''):
+    def start(self, label='', power_on=False, description='', shut_down=False):
         with self.lock:
             if self._alive() or self.store.active_test():
                 raise Busy('A test is already running')
-            test_id = self.store.create_test(label, power_on, self.clock(), description)
-            self.store.add_event(test_id, 'Test started' + (' with power on requested' if power_on else ''),
-                                 self.clock())
+            test_id = self.store.create_test(label, power_on, self.clock(), description, shut_down)
+            requested = [name for name, wanted in (('power on', power_on), ('shutdown', shut_down)) if wanted]
+            self.store.add_event(test_id, 'Test started' + (f' with {" and ".join(requested)} requested'
+                                                            if requested else ''), self.clock())
             self._launch(test_id, power_on)
             return test_id
 
@@ -200,7 +201,22 @@ class Runner:
         self.store.add_event(test_id, f'MemTest86 finished: {final}', now)
         self.store.finish_test(test_id, final, webhook=payload, now=now)
         self.notifier.poke()
+        if test['shut_down']:
+            self._shut_down(test_id)
         return True
+
+    def _shut_down(self, test_id):
+        # Sent once, after the result is safely stored, and never after a restart.
+        try:
+            outcome = self.power.power_off()
+        except Exception as exc:
+            message = f'Shutdown failed: {exc}'
+            self.store.update_test(test_id, message=message)
+        else:
+            message = ('Server was already off; nothing sent' if outcome == 'already_off'
+                       else 'Power-off command (press and hold) sent to the iLO')
+            self.power_changed()
+        self.store.add_event(test_id, message, self.clock())
 
     def _stopped(self, test_id):
         now = self.clock()

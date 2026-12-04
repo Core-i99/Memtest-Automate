@@ -61,6 +61,12 @@ class WebTests(unittest.TestCase):
             self.assertEqual(self.request(path)[0], 200)
         self.assertNotIn('password', json.dumps(self.request('/api/status')[1]))
 
+    def test_shutdown_option_must_be_a_boolean(self):
+        self.assertEqual(self.request('/api/tests', 'POST', {'shut_down': 'yes'})[0], 400)
+        status, body = self.request('/api/tests', 'POST', {'shut_down': True})
+        self.assertEqual(status, 201)
+        self.assertEqual(self.request(f'/api/tests/{body["id"]}')[1]['test']['shut_down'], 1)
+
     def test_start_list_stop_and_delete(self):
         status, body = self.request('/api/tests', 'POST', {'label': ' dimms ', 'power_on': False})
         self.assertEqual(status, 201)

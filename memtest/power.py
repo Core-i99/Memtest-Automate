@@ -1,8 +1,9 @@
-"""Read and switch on server power through the iLO 4 Redfish API.
+"""Read and switch server power through the iLO 4 Redfish API.
 
-Only two things are ever requested: reading the system resource, and the
-ComputerSystem.Reset action with ResetType "On". There is deliberately no code
-that powers a server off or resets it.
+Only three things are ever requested: reading the system resource, and the
+ComputerSystem.Reset action with ResetType "On" or "ForceOff". ForceOff is the
+iLO's equivalent of holding the power button: MemTest86 runs without an operating
+system that could shut down by itself. There is deliberately no reset code.
 """
 import base64
 import json
@@ -70,11 +71,18 @@ class IloPower:
 
     def power_on(self):
         """Switch the server on if it is off. Returns "already_on" or "sent"."""
+        return self._switch('On', wanted='On', required='Off', action='power on')
+
+    def power_off(self):
+        """Cut the power if the server is on. Returns "already_off" or "sent"."""
+        return self._switch('ForceOff', wanted='Off', required='On', action='power off')
+
+    def _switch(self, reset_type, wanted, required, action):
         system, state = self._system()
-        if state == 'On':
-            return 'already_on'
-        if state != 'Off':
-            raise PowerError(f'Not sending power on while the power state is "{state}"')
+        if state == wanted:
+            return f'already_{wanted.lower()}'
+        if state != required:
+            raise PowerError(f'Not sending {action} while the power state is "{state}"')
         target = RESET
         try:
             advertised = system['Actions']['#ComputerSystem.Reset']['target']
@@ -82,7 +90,7 @@ class IloPower:
                 target = advertised
         except (KeyError, TypeError):
             pass
-        self._request(target, {'ResetType': 'On'})
+        self._request(target, {'ResetType': reset_type})
         return 'sent'
 
 

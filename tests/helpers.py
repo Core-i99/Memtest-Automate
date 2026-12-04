@@ -18,7 +18,7 @@ class Clock:
 
 class Power:
     def __init__(self, outcome='sent', error=None):
-        self.calls = 0
+        self.calls = self.off_calls = 0
         self.outcome, self.error = outcome, error
 
     def power_on(self):
@@ -26,6 +26,12 @@ class Power:
         if self.error:
             raise self.error
         return self.outcome
+
+    def power_off(self):
+        self.off_calls += 1
+        if self.error:
+            raise self.error
+        return 'sent'
 
     def state(self):
         return 'Off'

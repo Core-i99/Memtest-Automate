@@ -78,7 +78,7 @@ const COUNTDOWNS = [['live-countdown', 'Live view refresh', liveCountdown], ['co
 function renderOverview() {
   const active = overview.tests.find(isActive);
   $('start').disabled = busy || Boolean(active);
-  $('power-on').disabled = Boolean(active);
+  $('power-on').disabled = $('shut-down').disabled = Boolean(active);
   const minutes = Math.round(overview.snapshot_interval / 6) / 10;
   $('start-hint').textContent = active
     ? `${name(active)} is running. Stop it before starting another test.`
@@ -126,6 +126,7 @@ function renderDetail() {
     fact('Pass progress', percent(test.pass_percent)),
     fact('Errors', errorsText(test), bad ? 'bad' : test.error_count === 0 ? 'good' : ''),
     fact(active ? 'Running for' : 'Duration', duration(test.started_at, test.ended_at)));
+  if (test.shut_down && active) $('facts').append(fact('When finished', 'Shut down server'));
   for (const [id, title, text] of active ? COUNTDOWNS : []) {
     const box = fact(title, text(test));
     box.lastChild.id = id;
@@ -248,11 +249,12 @@ const post = (path, body) => send('POST', path, body);
 
 $('start-form').addEventListener('submit', event => {
   event.preventDefault();
-  const powerOn = $('power-on').checked;
+  const powerOn = $('power-on').checked, shutDown = $('shut-down').checked;
   act(async () => {
-    const {id} = await post('/api/tests', {label: $('label').value, description: $('description').value, power_on: powerOn});
+    const {id} = await post('/api/tests', {label: $('label').value, description: $('description').value,
+      power_on: powerOn, shut_down: shutDown});
     $('label').value = $('description').value = '';
-    $('power-on').checked = false;
+    $('power-on').checked = $('shut-down').checked = false;
     location.hash = `#/test/${id}`;
   });
 });
