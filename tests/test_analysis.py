@@ -2,7 +2,7 @@ import shutil
 import unittest
 from pathlib import Path
 
-from memtest_state import analyze_png, classify
+from memtest.analysis import analyze_png, classify
 
 
 class StateTests(unittest.TestCase):

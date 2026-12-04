@@ -1,6 +1,6 @@
 # MemTest86 screenshot examples
 
-These images are examples used to test the screenshot analysis in `memtest_state.py`. The percentages below are **pass progress**, not the progress of the individual test.
+These images are examples used to test the screenshot analysis in `memtest/analysis.py`. The percentages below are **pass progress**, not the progress of the individual test.
 
 | Image | Expected state | What it shows |
 | --- | --- | --- |

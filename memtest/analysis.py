@@ -68,8 +68,8 @@ def find_progress(green):
         if explicit and int(explicit.group(1)) <= 100:
             return int(explicit.group(1))
         text = nxt['text'].strip()
-        # Tesseract often reads the pixel-font percent sign as 4 or 7.
-        match = re.fullmatch(r'(\d{1,3})(?:%|4|7)', text)
+        # Tesseract often reads the pixel-font percent sign as 4, 5 or 7.
+        match = re.fullmatch(r'(\d{1,3})(?:%|4|5|7)', text)
         if match and int(match.group(1)) <= 100:
             return int(match.group(1))
     return None
@@ -78,7 +78,7 @@ def find_progress(green):
 def classify(text, red_text='', percent=None, green_pixels=0, red_pixels=0, image_pixels=1):
     text = text.lower()
     red_text = red_text.lower()
-    if not re.search(r'mem\s*test\s*86|memtest[#8]6', text):
+    if not re.search(r'mem\s*test\s*[8b#]6', text):
         # Completion overlays can hide the title, but an explicit completion is still useful.
         if not re.search(r'test\s+complete', text):
             return State('unknown', percent, reason='MemTest86 screen not identified')

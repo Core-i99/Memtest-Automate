@@ -2,6 +2,8 @@ services:
   monitor:
     image: ghcr.io/core-i99/memtest-automate:latest
     build: .
+    # The web interface has no login: anyone who can reach this port can view
+    # screenshots, start and stop tests, delete history and power on the server.
     ports:
       - "8765:8765"
     user: "1000:1000"
@@ -14,5 +16,7 @@ services:
       ILO_PASSWORD: ${ILO_PASSWORD:?set ILO_PASSWORD}
       ILO_INSECURE: ${ILO_INSECURE:-false}
       HOME_ASSISTANT_WEBHOOK_URL: ${HOME_ASSISTANT_WEBHOOK_URL:-}
+      CAPTURE_INTERVAL_SECONDS: ${CAPTURE_INTERVAL_SECONDS:-30}
+      SNAPSHOT_INTERVAL_MINUTES: ${SNAPSHOT_INTERVAL_MINUTES:-15}
     volumes:
       - ./captures:/app/captures

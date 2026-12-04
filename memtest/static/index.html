@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
+<title>Memtest Automate</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">Server memory testing</div><h1><a href="#/">Memtest Automate</a></h1></div>
+    <div class="power" id="power">Server power: checking…</div>
+  </header>
+  <div class="banner" id="banner" role="alert" hidden></div>
+
+  <section id="overview">
+    <form class="card" id="start-form">
+      <h2>Start a test</h2>
+      <input id="label" type="text" maxlength="100" placeholder="Label (optional), e.g. new DIMMs" aria-label="Label">
+      <textarea id="description" rows="3" maxlength="4000" placeholder="Description (optional)" aria-label="Description"></textarea>
+      <label class="check"><input id="power-on" type="checkbox"> Power on the server through iLO first, if it is off</label>
+      <button class="primary" id="start" type="submit">Start test</button>
+      <p class="hint" id="start-hint"></p>
+    </form>
+
+    <h2>Tests</h2>
+    <p class="empty" id="no-tests" hidden>No tests yet.</p>
+    <ul class="tests" id="tests"></ul>
+  </section>
+
+  <section id="detail" hidden>
+    <p><a href="#/">← All tests</a></p>
+    <div class="titlebar">
+      <div><h2 id="title"></h2><span class="badge" id="badge"></span></div>
+      <div class="row">
+        <button id="edit" type="button">Edit details</button>
+        <button id="stop" type="button">Stop test</button>
+        <button class="danger" id="delete" type="button">Delete</button>
+      </div>
+    </div>
+    <p class="description" id="about"></p>
+    <form class="card" id="edit-form" hidden>
+      <label for="edit-label">Label</label>
+      <input id="edit-label" type="text" maxlength="100">
+      <label for="edit-description">Description</label>
+      <textarea id="edit-description" rows="6" maxlength="4000"></textarea>
+      <div class="row">
+        <button class="primary" id="save" type="submit">Save</button>
+        <button id="cancel" type="button">Cancel</button>
+      </div>
+    </form>
+    <div class="warning" id="message" role="status"></div>
+    <dl class="facts" id="facts"></dl>
+    <figure id="live" hidden>
+      <figcaption id="live-caption"></figcaption>
+      <button class="shot" id="live-button" type="button"><img id="live-image" alt="Latest console screenshot"></button>
+    </figure>
+    <h3>Screenshots</h3>
+    <p class="hint" id="shot-hint"></p>
+    <ul class="gallery" id="gallery"></ul>
+    <h3>Log</h3>
+    <ol class="events" id="events"></ol>
+  </section>
+</main>
+
+<dialog id="viewer">
+  <div class="viewer-bar"><span id="viewer-caption"></span><button type="button" id="viewer-close">Close</button></div>
+  <img id="viewer-image" alt="Console screenshot">
+  <div class="viewer-bar"><button type="button" id="viewer-previous">← Previous</button><span id="viewer-position"></span><button type="button" id="viewer-next">Next →</button></div>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

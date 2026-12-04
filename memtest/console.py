@@ -1,21 +1,20 @@
-#!/usr/bin/env python3
 """Capture an HPE iLO 4 remote console as a PNG."""
-import argparse
 from contextlib import contextmanager, ExitStack
 import json
-import os
 import socket
-import ssl
 import struct
 import sys
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
-from dotenv import load_dotenv
-from ilo4.dvc import DvcController, DvcDecoder, Framebuffer
-from ilo4.png import snapshot_png
+from .ilo4.dvc import DvcController, DvcDecoder, Framebuffer
+from .ilo4.png import snapshot_png
+from .ilo_http import base_url, ssl_context
+
+
+class Cancelled(Exception):
+    """The caller no longer wants the screenshot."""
 
 
 class CaptureFramebuffer(Framebuffer):
@@ -67,6 +66,11 @@ class Controller(DvcController):
         self.encrypted = False
         self.dvc = True
         self.escape = 0
+        self.no_video = False
+
+    def on_status(self, field, text):
+        if text.strip().lower() == 'no video':
+            self.no_video = True
 
     def set_cipher(self, cipher):
         if cipher not in self.ciphers:
@@ -149,19 +153,20 @@ def console_connection(host, port, timeout):
             sock.close()
 
 
-def capture(args):
-    started = time.monotonic()
-    deadline = started + args.timeout
+def capture(settings, cancelled=lambda: False):
+    """Return (png, width, height) of the current console screen."""
+    deadline = time.monotonic() + settings.timeout
     def remaining():
+        if cancelled():
+            raise Cancelled
         left = deadline - time.monotonic()
         if left <= 0:
             raise TimeoutError("Capture timed out")
         return left
 
-    context = ssl._create_unverified_context() if args.insecure else ssl.create_default_context()
-    host = args.host.strip('[]')
-    urlhost = f'[{host}]' if ':' in host else host
-    base = f'https://{urlhost}:{args.https_port}'
+    context = ssl_context(settings.insecure)
+    host = settings.host.strip('[]')
+    base = base_url(host, settings.https_port)
     def api(path, data=None, session=None):
         headers = {'Content-Type': 'application/json'}
         if session:
@@ -170,7 +175,7 @@ def capture(args):
         with urllib.request.urlopen(request, context=context, timeout=remaining()) as response:
             return json.load(response)
 
-    login = api('/json/login_session', {'method': 'login', 'user_login': os.environ['ILO_USER'], 'password': os.environ['ILO_PASSWORD']})
+    login = api('/json/login_session', {'method': 'login', 'user_login': settings.user, 'password': settings.password})
     session = login['session_key']
     if len(session) != 32:
         raise ValueError('Invalid iLO session key')
@@ -192,7 +197,7 @@ def capture(args):
                 cmd |= 0x4000 if 'ENCRYPT_VMKEY' in features else 0x8000
             sock.sendall(struct.pack('<H', cmd) + session_bytes)
             status = read_byte(sock)
-            if status in (83, 89) and args.share:
+            if status in (83, 89) and settings.share:
                 sock.sendall(struct.pack('<H', 86))
             elif status != 82:
                 reasons = {81: 'access denied', 83: 'console busy', 87: 'no console license', 88: 'no free console sessions', 89: 'console busy'}
@@ -212,8 +217,10 @@ def capture(args):
             next_capture = None
             while True:
                 now = time.monotonic()
+                if now >= deadline and controller.no_video and fb.first_block is None:
+                    raise TimeoutError('No video signal; the server is probably powered off or still starting')
                 if fb.first_block is not None and next_capture is None:
-                    next_capture = fb.first_block + args.wait
+                    next_capture = fb.first_block + settings.wait
                 if fb.first_block is None:
                     next_capture = None
                 if next_capture is not None and now >= next_capture:
@@ -221,7 +228,13 @@ def capture(args):
                     if png is None:
                         raise RuntimeError('No complete framebuffer available')
                     return png, fb.width, fb.height
-                delay = min(remaining(), 60.0)
+                # Wake up every second so that a cancel request is noticed.
+                if controller.no_video and fb.first_block is None:
+                    delay = max(0.001, min(deadline - now, 1.0))
+                else:
+                    delay = min(remaining(), 1.0)
+                if cancelled():
+                    raise Cancelled
                 if next_capture is not None:
                     delay = min(delay, max(0.001, next_capture - time.monotonic()))
                 sock.settimeout(delay)
@@ -242,39 +255,3 @@ def capture(args):
                 response.read()
         except (OSError, urllib.error.URLError) as exc:
             print(f'Warning: could not close iLO login session: {exc}', file=sys.stderr)
-
-
-def positive(value):
-    number = float(value)
-    if not 0 < number <= 3600:
-        raise argparse.ArgumentTypeError('must be greater than 0 and at most 3600')
-    return number
-
-
-def main():
-    load_dotenv(Path(__file__).resolve().with_name('.env'))
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--host', default=os.environ.get('ILO_HOST'), help='iLO hostname or IP address (or ILO_HOST in .env)')
-    parser.add_argument('--output', default='screenshot.png', help='PNG output path')
-    parser.add_argument('--https-port', type=int, default=443, help='iLO HTTPS port (default: 443)')
-    parser.add_argument('--wait', type=positive, default=5, help='seconds after first video block (default: 5)')
-    parser.add_argument('--timeout', type=positive, default=30, help='maximum capture time in seconds (default: 30)')
-    parser.add_argument('--insecure', action='store_true', help='accept an untrusted iLO HTTPS certificate')
-    parser.add_argument('--share', action='store_true', help='request to share an active console session')
-    args = parser.parse_args()
-    if not args.host or not os.environ.get('ILO_USER') or not os.environ.get('ILO_PASSWORD'):
-        parser.error('set ILO_HOST, ILO_USER and ILO_PASSWORD in .env or the environment (or use --host)')
-    if not 0 < args.https_port <= 65535 or args.wait >= args.timeout:
-        parser.error('port must be 1–65535 and timeout must exceed wait')
-    try:
-        png, width, height = capture(args)
-        Path(args.output).write_bytes(png)
-        print(f'Saved {width}x{height} screenshot to {args.output}')
-    except (OSError, ValueError, KeyError, RuntimeError, urllib.error.URLError) as exc:
-        print(f'Error: {exc}', file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())
