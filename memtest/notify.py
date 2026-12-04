@@ -19,6 +19,7 @@ class Notifier:
         self.wake = threading.Event()
         self.closed = False
         self.thread = None
+        self.reported = set()
 
     @property
     def configured(self):
@@ -40,9 +41,19 @@ class Notifier:
                 detail = f'HTTP {exc.code}' if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
                 print(f'Warning: Home Assistant webhook delivery failed ({detail}); will retry.',
                       file=sys.stderr, flush=True)
+                # Once per notification, not once per retry.
+                if webhook_id not in self.reported:
+                    self.reported.add(webhook_id)
+                    self._record(payload, f'Notification to Home Assistant failed ({detail}); retrying')
                 return
             self.store.mark_delivered(webhook_id)
+            self._record(payload, 'Notification sent to Home Assistant')
             print(f'Home Assistant webhook delivered: {payload["event_id"]}', file=sys.stderr, flush=True)
+
+    def _record(self, payload, text):
+        test_id = payload.get('test_id')
+        if test_id is not None and self.store.test(test_id):
+            self.store.add_event(test_id, text)
 
     def _loop(self):
         while not self.closed:

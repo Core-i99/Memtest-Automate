@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -40,7 +41,7 @@ class App:
         self.token = secrets.token_urlsafe(32)
 
     def status(self):
-        return {'tests': self.store.tests(), 'power': self.power_status.get(),
+        return {'now': time.time(), 'tests': self.store.tests(), 'power': self.power_status.get(),
                 'interval': self.settings.interval, 'snapshot_interval': self.settings.snapshot_interval,
                 'webhook_configured': self.notifier.configured}
 

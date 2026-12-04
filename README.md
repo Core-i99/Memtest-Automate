@@ -14,6 +14,7 @@ The server must boot MemTest86 by itself (for example from a USB stick or virtua
 
 - **Start a test**: optionally enter a label and a description. Tick **Power on the server through iLO first** to switch the server on if it is off; if it is already on, nothing is sent. If power on fails, for example because the account lacks the privilege, the test ends with status *Error* and says why.
 - **Tests** lists the running test and all earlier ones. Click one to see its details, screenshots and log.
+- A running test shows a countdown to the next interval screenshot. **History** opens a timeline of what happened when, including each screenshot (expand a row to see it) and the Home Assistant notification.
 - **Edit details** changes the label and description (up to 100 and 4000 characters) of any test, running or finished.
 - **Stop test** stops monitoring only. Nothing here ever powers off or resets the server.
 - **Delete** removes a finished test and its screenshots.

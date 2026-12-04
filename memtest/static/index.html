@@ -35,6 +35,7 @@
     <div class="titlebar">
       <div><h2 id="title"></h2><span class="badge" id="badge"></span></div>
       <div class="row">
+        <button id="history-open" type="button">History</button>
         <button id="edit" type="button">Edit details</button>
         <button id="stop" type="button">Stop test</button>
         <button class="danger" id="delete" type="button">Delete</button>
@@ -60,10 +61,13 @@
     <h3>Screenshots</h3>
     <p class="hint" id="shot-hint"></p>
     <ul class="gallery" id="gallery"></ul>
-    <h3>Log</h3>
-    <ol class="events" id="events"></ol>
   </section>
 </main>
+
+<dialog id="history" aria-labelledby="history-title">
+  <div class="viewer-bar history-bar"><h2 id="history-title">History</h2><button type="button" id="history-close">Close</button></div>
+  <ol class="timeline" id="timeline"></ol>
+</dialog>
 
 <dialog id="viewer">
   <div class="viewer-bar"><span id="viewer-caption"></span><button type="button" id="viewer-close">Close</button></div>

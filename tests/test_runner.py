@@ -62,6 +62,19 @@ class SnapshotTests(Case):
         self.assertTrue(all(self.store.screenshot_path(s).is_file() for s in shots))
         self.assertEqual(self.store.latest_path(test_id).read_bytes(), b'running_no_errors:92')
 
+    def test_waits_no_longer_than_until_the_next_screenshot(self):
+        self.settings.interval, self.settings.snapshot_interval = 60, 0.05
+        calls = []
+
+        def capture(s, cancelled):
+            calls.append(1)
+            return b'running_no_errors:1', 1, 1
+
+        runner = self.runner(capture=capture)
+        self.clock = runner.clock = time.time
+        runner.start()
+        wait_for(lambda: len(calls) >= 3)
+
     def test_slots_do_not_drift_or_burst_after_a_gap(self):
         self.assertEqual(next_slot(None, 100, 900), 1000)
         self.assertEqual(next_slot(1000, 1020, 900), 1900)

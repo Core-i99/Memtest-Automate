@@ -13,18 +13,23 @@ class NotifierTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             store = Store(directory)
             test_id = store.create_test('', False)
-            store.finish_test(test_id, 'passed', webhook={'event_id': 'abc'})
+            store.finish_test(test_id, 'passed', webhook={'event_id': 'abc', 'test_id': test_id})
             with patch('memtest.notify.urllib.request.urlopen', side_effect=URLError('offline')):
-                Notifier('http://ha.invalid/hook', store).deliver()
+                notifier = Notifier('http://ha.invalid/hook', store)
+                notifier.deliver()
+                notifier.deliver()
+            self.assertEqual([e['text'] for e in store.events(test_id)],
+                             ['Notification to Home Assistant failed (URLError); retrying'])
             store.close()
             store = Store(directory)
-            self.assertEqual([p for _, p in store.pending_webhooks()], [{'event_id': 'abc'}])
+            self.assertEqual([p['event_id'] for _, p in store.pending_webhooks()], ['abc'])
             with patch('memtest.notify.urllib.request.urlopen', return_value=io.BytesIO()) as send:
                 notifier = Notifier('http://ha.invalid/hook', store)
                 notifier.deliver()
                 notifier.deliver()
             self.assertEqual(send.call_count, 1)
             self.assertEqual(store.pending_webhooks(), [])
+            self.assertEqual([e['text'] for e in store.events(test_id)][1:], ['Notification sent to Home Assistant'])
             store.close()
 
     def test_non_http_url_rejected(self):

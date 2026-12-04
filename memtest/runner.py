@@ -150,7 +150,11 @@ class Runner:
                     failing = False
                 if self.record(test_id, png):
                     return
-            cancel.wait(max(0, self.settings.interval - (time.monotonic() - started)))
+            delay = self.settings.interval - (time.monotonic() - started)
+            due = self.store.test(test_id)['next_snapshot_at']
+            if due is not None and 0 < due - self.clock() < delay:
+                delay = due - self.clock()
+            cancel.wait(max(0, delay))
 
     def record(self, test_id, png):
         """Store one capture. Returns True when MemTest86 has finished."""
