@@ -1,6 +1,6 @@
 # Memtest Automate
 
-Run and record MemTest86 tests on a server through its HPE iLO 4. A web interface starts a test (optionally powering the server on first), follows it by reading screenshots of the remote console with OCR, and keeps a history of all tests with a screenshot every 15 minutes. No desktop, browser automation or Java is needed on the machine that runs it.
+Run and record MemTest86 tests on a server through its HPE iLO 4. A web interface starts a test (optionally powering the server on first), follows it by reading screenshots of the remote console, and keeps a history of all tests with a screenshot every 15 minutes. No desktop, browser automation or Java is needed on the machine that runs it.
 
 The server must boot MemTest86 by itself (for example from a USB stick or virtual media set as boot device). This tool does not change boot settings or send keystrokes.
 
@@ -49,7 +49,7 @@ Monitoring no longer starts with the container: start tests in the web interface
 
 ## Running without Docker
 
-Python 3.10 or newer and Tesseract with English language data are required (`sudo apt install tesseract-ocr tesseract-ocr-eng`).
+Python 3.10 or newer is required.
 
 ```sh
 python3 -m venv .venv
@@ -77,19 +77,20 @@ In the automation the data is available as `trigger.json`. Failed deliveries are
 
 ## Accuracy and limitations
 
-Status is read from screenshots with OCR, which can misread values, and unfamiliar layouts, versions or languages can be misclassified. Check the screenshot when accuracy matters. `Pass progress` is the progress of the current pass. An ECC error message counts as an error even when the error counter is zero. The example screenshots cover running without errors and successful completion; a failed completion has not been validated against a real screenshot.
+The screen is not read with general OCR: each character is matched pixel for pixel against MemTest86's console font, on the character grid of its 1024x768 console. A character that does not match reads as unknown and is never guessed. Other resolutions, fonts or languages show as **Screen not recognised**. `Pass progress` is the progress of the current pass. An ECC error message counts as an error even when the error counter is zero. The [example screenshots](screenshots/README.md) come from MemTest86 Pro 11.6 and cover running without errors and successful completion; errors and a failed completion have only been tested with generated screens.
 
 A powered-off server, missing console license, busy console or incompatible firmware prevents capture; the test shows the reason and keeps retrying until you stop it. The tool does not seize another console session. Set `ILO_SHARE_CONSOLE=true` to request a shared session when one is active.
 
 ## Development
 
-Run `python3 -m unittest discover -s tests -v`. The image-based test requires Tesseract and its English language data. No test contacts a real iLO.
+Run `python3 -m unittest discover -s tests -v`. No test contacts a real iLO.
 
 | Path | Contents |
 | --- | --- |
 | `memtest/console.py` | Remote console connection and screenshot |
 | `memtest/power.py` | Power state and power on through Redfish |
-| `memtest/analysis.py` | OCR and MemTest86 state detection |
+| `memtest/analysis.py` | Reading the console text and MemTest86 state detection |
+| `memtest/font.py` | Glyphs of the console font |
 | `memtest/runner.py` | Test lifecycle and the screenshot schedule |
 | `memtest/store.py` | SQLite history and screenshot files |
 | `memtest/web.py`, `memtest/static/` | Web interface and JSON API |

@@ -32,6 +32,6 @@ class Power:
 
 
 def analyze_bytes(png):
-    """Fake OCR: the "image" is the name of the state, optionally ":percent"."""
+    """Fake analysis: the "image" is the name of the state, optionally ":percent"."""
     state, _, percent = png.decode().partition(':')
     return State(state, int(percent) if percent else None, 0 if state == 'running_no_errors' else None, 'test')

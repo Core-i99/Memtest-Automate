@@ -161,7 +161,7 @@ class Runner:
         try:
             result = self.analyze(png).as_dict()
         except Exception as exc:
-            result = {'state': 'unknown', 'pass_percent': None, 'error_count': None, 'reason': f'OCR failed: {exc}'}
+            result = {'state': 'unknown', 'pass_percent': None, 'error_count': None, 'reason': f'Screen could not be read: {exc}'}
         now = self.clock()
         test = self.store.test(test_id)
         state = result['state']

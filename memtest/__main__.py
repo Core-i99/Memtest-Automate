@@ -2,7 +2,6 @@
 import argparse
 import fcntl
 from pathlib import Path
-import shutil
 import signal
 import sys
 import threading
@@ -19,8 +18,6 @@ from .web import App, make_server
 
 
 def serve(settings, args):
-    if not shutil.which('tesseract'):
-        raise SystemExit('Tesseract OCR is required; install tesseract-ocr and its English language data')
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     with (settings.data_dir / '.app.lock').open('a') as lock:
         try:
