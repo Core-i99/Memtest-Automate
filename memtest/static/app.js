@@ -53,15 +53,27 @@ function renderPower(power) {
   $('power').className = 'power' + (power.state === 'On' ? ' good' : power.state || power.error ? ' bad' : '');
 }
 
-function countdownText(test) {
-  if (!test.next_snapshot_at) return 'With first capture';
-  // Measured against the server's clock, which may differ from this one.
-  const left = Math.ceil(test.next_snapshot_at - (Date.now() / 1000 + clockOffset));
-  if (left <= 0) return test.message ? 'Waiting for capture' : 'Capturing…';
+// Time left until a moment on the server's clock, which may differ from this one.
+function countdown(until, test, busyText) {
+  const left = Math.ceil(until - (Date.now() / 1000 + clockOffset));
+  if (left <= 0) return test.message ? 'Waiting for console' : busyText;
   const hours = Math.floor(left / 3600), minutes = Math.floor(left % 3600 / 60);
   const pad = value => String(value).padStart(2, '0');
   return (hours ? `${hours}:${pad(minutes)}` : minutes) + ':' + pad(left % 60);
 }
+
+function screenshotCountdown(test) {
+  return test.next_snapshot_at ? countdown(test.next_snapshot_at, test, 'Capturing…') : 'With first capture';
+}
+
+function liveCountdown(test) {
+  if (!test.last_capture_at) return test.message ? 'Waiting for console' : 'Connecting…';
+  // The next image is due one interval after the last, or sooner if a screenshot is due first.
+  const next = Math.min(test.last_capture_at + overview.interval, test.next_snapshot_at || Infinity);
+  return countdown(next, test, 'Updating…');
+}
+
+const COUNTDOWNS = [['live-countdown', 'Live view refresh', liveCountdown], ['countdown', 'Next screenshot', screenshotCountdown]];
 
 function renderOverview() {
   const active = overview.tests.find(isActive);
@@ -113,13 +125,11 @@ function renderDetail() {
     fact('Console', STATE[test.state] || 'No capture yet'),
     fact('Pass progress', percent(test.pass_percent)),
     fact('Errors', errorsText(test), bad ? 'bad' : test.error_count === 0 ? 'good' : ''),
-    fact('Started', when(test.started_at)),
-    fact(active ? 'Running for' : 'Duration', duration(test.started_at, test.ended_at)),
-    fact('Last capture', when(test.last_capture_at)));
-  if (active) {
-    const next = fact('Next screenshot', countdownText(test));
-    next.lastChild.id = 'countdown';
-    $('facts').append(next);
+    fact(active ? 'Running for' : 'Duration', duration(test.started_at, test.ended_at)));
+  for (const [id, title, text] of active ? COUNTDOWNS : []) {
+    const box = fact(title, text(test));
+    box.lastChild.id = id;
+    $('facts').append(box);
   }
   $('live').hidden = !(active && detail.has_latest);
   if (!$('live').hidden) {
@@ -287,8 +297,8 @@ $('live-button').addEventListener('click', () => {
 $('history-open').addEventListener('click', () => $('history').showModal());
 $('history-close').addEventListener('click', () => $('history').close());
 setInterval(() => {
-  const node = $('countdown');
-  if (node && detail && isActive(detail.test)) node.textContent = countdownText(detail.test);
+  if (!detail || !isActive(detail.test)) return;
+  for (const [id, , text] of COUNTDOWNS) if ($(id)) $(id).textContent = text(detail.test);
 }, 1000);
 $('viewer-close').addEventListener('click', () => $('viewer').close());
 $('viewer-previous').addEventListener('click', () => show(viewing - 1));
