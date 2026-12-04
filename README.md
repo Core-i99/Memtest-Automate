@@ -12,8 +12,8 @@ The server must boot MemTest86 by itself (for example from a USB stick or virtua
 
 ## Using the web interface
 
-- **Start a test**: optionally enter a label and a description. Tick **Power on the server through iLO first** to switch the server on if it is off; if it is already on, nothing is sent. If power on fails, for example because the account lacks the privilege, the test ends with status *Error* and says why.
-- Tick **Shut down the server when MemTest86 finishes** to cut the power through iLO once the test has passed or failed, after the final screenshot is stored. It works like holding the power button, because MemTest86 has no operating system to shut down gracefully. Anything MemTest86 has not yet written to its USB drive, such as a report that waits for a key press, is lost. If the command fails, the test keeps its result and shows why.
+- **Start a test**: optionally enter a label and a description. **Power on before testing** and **Shut down after completion** are both ticked by default. The first switches the server on through iLO if it is off; if it is already on, nothing is sent. If power on fails, for example because the account lacks the privilege, the test ends with status *Error* and says why.
+- **Shut down after completion** cuts the power through iLO once the test has passed or failed, after the final screenshot is stored. It works like holding the power button, because MemTest86 has no operating system to shut down gracefully. Anything MemTest86 has not yet written to its USB drive, such as a report that waits for a key press, is lost. If the command fails, the test keeps its result and shows why.
 - **Tests** lists the running test and all earlier ones. Click one to see its details, screenshots and log.
 - A running test shows countdowns to the next refresh of the live view and to the next interval screenshot. **History** opens a timeline of what happened when, including each screenshot (expand a row to see it) and the Home Assistant notification.
 - **Edit details** changes the label and description (up to 100 and 4000 characters) of any test, running or finished.

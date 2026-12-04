@@ -254,7 +254,7 @@ $('start-form').addEventListener('submit', event => {
     const {id} = await post('/api/tests', {label: $('label').value, description: $('description').value,
       power_on: powerOn, shut_down: shutDown});
     $('label').value = $('description').value = '';
-    $('power-on').checked = $('shut-down').checked = false;
+    $('power-on').checked = $('shut-down').checked = true;
     location.hash = `#/test/${id}`;
   });
 });

@@ -1,0 +1,1 @@
+Do not trigger 'git push' unless asked to.
